@@ -179,13 +179,29 @@ export default function App() {
     setCart(copy);
   };
 
-  const applyCoupon = (code) => {
-    const found = OFFERS.find((o) => o.code === code.trim().toUpperCase());
-    if (!found) return showToast("Coupon code not found");
-    if (totals.subtotal < found.min) return showToast(`Add items worth ₹${found.min} to use ${found.code}`);
-    setCoupon(found);
-    showToast(`${found.code} applied`);
-  };
+ const applyCoupon = async (code) => {
+  const clean = String(code || "").trim().toUpperCase();
+  if (!clean) return showToast("Enter a coupon code");
+
+  // Ask the database first (influencer codes + admin coupons)
+  const { data, error } = await supabase.rpc("validate_coupon", { p_code: clean });
+
+  let found = null;
+  if (!error) {
+    if (data && data.length) {
+      const r = data[0];
+      found = { code: r.code, type: r.type, value: Number(r.value), min: Number(r.min_order || 0) };
+    }
+  } else {
+    // database unreachable: fall back to the hardcoded list
+    found = OFFERS.find((o) => o.code === clean) || null;
+  }
+
+  if (!found) return showToast("Coupon code not found");
+  if (totals.subtotal < found.min) return showToast(`Add items worth ₹${found.min} to use ${found.code}`);
+  setCoupon(found);
+  showToast(`${found.code} applied`);
+};
 
   /* ---------- auth (Supabase) ---------- */
   const finishAuth = async () => {
