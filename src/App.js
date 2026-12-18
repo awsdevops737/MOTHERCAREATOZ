@@ -11,6 +11,8 @@ import AuthModal from "./components/AuthModal";
 import Offers from "./components/Offers";
 import Contact from "./components/Contact";
 import Account from "./components/Account";
+import ProductPage from "./components/ProductPage";
+import BackToTop from "./components/BackToTop";
 import Policies, { BIZ } from "./components/Policies";
 import AdminPanel from "./admin/AdminPanel";
 import { supabase, signUp, signIn, signOut, getProfile } from "./lib/supabase";
@@ -32,7 +34,11 @@ const save = (key, value) => {
 
 // Pages that have their own web address, so they can be linked and reviewed directly.
 const PATHS = { contact: "/contact", terms: "/terms", privacy: "/privacy", refunds: "/refund-policy", shipping: "/shipping-policy" };
-const pageFromPath = () => Object.keys(PATHS).find((k) => PATHS[k] === window.location.pathname.replace(/\/$/, "")) || "home";
+const productFromPath = () => {
+  const m = window.location.pathname.match(/^\/product\/([^/]+)\/?$/);
+  return m ? decodeURIComponent(m[1]) : null;
+};
+const pageFromPath = () => productFromPath() ? "product" : Object.keys(PATHS).find((k) => PATHS[k] === window.location.pathname.replace(/\/$/, "")) || "home";
 
 // Database rows only hold id, name, category, price, mrp and stock.
 // Fill in the display fields your components expect (emoji, rating, brand, age, sold).
@@ -53,6 +59,8 @@ const withDefaults = (row) => {
 
 export default function App() {
   const [page, setPage] = useState(pageFromPath);
+  const [productId, setProductId] = useState(productFromPath);
+  const [productsLoaded, setProductsLoaded] = useState(false);
   const [category, setCategory] = useState("All");
   const [products, setProducts] = useState(SAMPLE_PRODUCTS);
   const [cart, setCart] = useState(() => load("mc_cart", {}));
@@ -71,7 +79,11 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onBack = () => setPage(pageFromPath());
+    const onBack = () => {
+      setPage(pageFromPath());
+      setProductId(productFromPath());
+      window.scrollTo({ top: 0 });
+    };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
@@ -94,6 +106,7 @@ export default function App() {
     if (!error && data && data.length) {
       setProducts(data.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })).map(withDefaults));
     }
+    setProductsLoaded(true);
   }, []);
   useEffect(() => {
     loadProducts();
@@ -157,11 +170,11 @@ export default function App() {
     return { subtotal, discount, delivery, total: after + delivery };
   }, [cartItems, coupon]);
 
-  const addToCart = (p) => {
+  const addToCart = (p, n = 1) => {
     if (p.stock <= 0) return showToast("This item is out of stock");
     const current = cart[p.id] || 0;
-    if (current >= p.stock) return showToast(`Only ${p.stock} in stock`);
-    setCart({ ...cart, [p.id]: current + 1 });
+    if (current + n > p.stock) return showToast(`Only ${p.stock} in stock`);
+    setCart({ ...cart, [p.id]: current + n });
     showToast("Added to cart");
     if (!user && !promptShown) {
       setPromptShown(true);
@@ -171,6 +184,11 @@ export default function App() {
         next: null,
       });
     }
+  };
+
+  const buyNow = (p, n) => {
+    addToCart(p, n);
+    go("cart");
   };
 
   const changeQty = (id, delta) => {
@@ -257,11 +275,22 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header page={page} go={go} cartCount={cartCount} user={user} onSignIn={() => openAuth()} onLogout={logout} />
+      <Header page={page} go={go} cartCount={cartCount} cartTotal={totals.subtotal} user={user} onSignIn={() => openAuth()} onLogout={logout} />
 
       <main className="main">
         {page === "home" && <Home products={products} go={go} onCategory={openCategory} onAdd={addToCart} />}
         {page === "catalog" && <Catalog products={products} category={category} setCategory={setCategory} onAdd={addToCart} />}
+        {page === "product" && (
+          <ProductPage
+            product={products.find((x) => x.id === productId)}
+            products={products}
+            loaded={productsLoaded}
+            onAdd={addToCart}
+            onBuyNow={buyNow}
+            onCategory={openCategory}
+            go={go}
+          />
+        )}
         {page === "best" && <Best products={products} onAdd={addToCart} />}
         {page === "offers" && <Offers onApply={(c) => { applyCoupon(c); go("cart"); }} showToast={showToast} />}
         {page === "contact" && <Contact go={go} />}
@@ -275,25 +304,46 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <div>
-          <strong>MotherCare</strong>
-          <p>Baby products and daily essentials, delivered with care.</p>
-          <p className="small">{BIZ.address} · {BIZ.phone} · {BIZ.email}</p>
+        <div className="footer-grid">
+          <div>
+            <h4>MotherCare</h4>
+            <p>Baby products and daily essentials, delivered with care.</p>
+            <p className="small">{BIZ.address}</p>
+            <p className="small">{BIZ.phone} · {BIZ.email}</p>
+          </div>
+          <div>
+            <h4>Main menu</h4>
+            <div className="footer-links">
+              <button onClick={() => go("home")}>Home</button>
+              <button onClick={() => go("catalog")}>Shop</button>
+              <button onClick={() => go("offers")}>Offers</button>
+              <button onClick={() => (user ? go("account") : openAuth())}>Track your order</button>
+            </div>
+          </div>
+          <div>
+            <h4>Customer service</h4>
+            <div className="footer-links">
+              <button onClick={() => go("terms")}>Terms and conditions</button>
+              <button onClick={() => go("refunds")}>Return and refund policy</button>
+              <button onClick={() => go("privacy")}>Privacy policy</button>
+              <button onClick={() => go("shipping")}>Shipping policy</button>
+              <button onClick={() => go("contact")}>Contact us</button>
+              {user?.role === "admin" && <button onClick={() => go("admin")}>Admin</button>}
+            </div>
+          </div>
+          <div>
+            <h4>Secure payments</h4>
+            <p className="small">Pay safely online with Razorpay.</p>
+            <div className="pay-chips"><span>UPI</span><span>Cards</span><span>Net banking</span></div>
+          </div>
         </div>
-        <div className="footer-links" style={{ flexWrap: "wrap" }}>
-          <button onClick={() => go("offers")}>Offers</button>
-          <button onClick={() => go("contact")}>Contact us</button>
-          <button onClick={() => go("terms")}>Terms</button>
-          <button onClick={() => go("privacy")}>Privacy</button>
-          <button onClick={() => go("refunds")}>Refunds</button>
-          <button onClick={() => go("shipping")}>Shipping</button>
-          {user?.role === "admin" && <button onClick={() => go("admin")}>Admin</button>}
-        </div>
+        <div className="footer-bottom">© {new Date().getFullYear()} MotherCare. All rights reserved.</div>
       </footer>
 
       {auth.open && (
         <AuthModal key={auth.recovery ? "r" : "a"} message={auth.message} recovery={auth.recovery} onSubmit={handleAuth} onDone={finishAuth} onClose={() => setAuth({ open: false, message: "", next: null })} />
       )}
+      <BackToTop />
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );

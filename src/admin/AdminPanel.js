@@ -230,6 +230,45 @@ function BulkUpload({ products, run }) {
   );
 }
 
+function DetailsEditor({ products, run }) {
+  const [id, setId] = useState('');
+  const [f, setF] = useState({ description: '', bullets: '', attributes: '', images: '' });
+  const pick = (v) => {
+    setId(v);
+    const p = products.find((x) => x.id === v) || {};
+    setF({
+      description: p.description || '',
+      bullets: (p.bullets || []).join('\n'),
+      attributes: Object.entries(p.attributes || {}).map(([k, val]) => `${k}: ${val}`).join('\n'),
+      images: (p.images || []).join('\n'),
+    });
+  };
+  const save = () => {
+    if (!id) return alert('Choose a product first');
+    const lines = (t) => t.split('\n').map((s) => s.trim()).filter(Boolean);
+    const attributes = {};
+    lines(f.attributes).forEach((l) => { const i = l.indexOf(':'); if (i > 0) attributes[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+    run(supabase.from('products').update({ description: f.description.trim() || null, bullets: lines(f.bullets), attributes, images: lines(f.images) }).eq('id', id));
+  };
+  return (
+    <div className="card form" style={{ marginBottom: 12 }}>
+      <h3>Product details (shown on the product page)</h3>
+      <select value={id} onChange={(e) => pick(e.target.value)}>
+        <option value="">Choose a product…</option>
+        {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      {id && <>
+        <label>Description<textarea rows="3" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+        <label>Bullet points (one per line)<textarea rows="5" value={f.bullets} onChange={(e) => setF({ ...f, bullets: e.target.value })} /></label>
+        <label>Details table (one per line, like  Material: Cotton)<textarea rows="4" value={f.attributes} onChange={(e) => setF({ ...f, attributes: e.target.value })} /></label>
+        <label>Extra photo links (one per line, optional)<textarea rows="2" value={f.images} onChange={(e) => setF({ ...f, images: e.target.value })} /></label>
+        <div><button className="btn" onClick={save}>Save details</button></div>
+      </>}
+      <p className="muted">Leave a field empty to use the default text. The main photo is the one uploaded in the table below.</p>
+    </div>
+  );
+}
+
 function Products({ products, run }) {
   const empty = { id: '', name: '', category: '', price: '', mrp: '', stock: '' };
   const [n, setN] = useState(empty);
@@ -252,6 +291,7 @@ function Products({ products, run }) {
     setBusy('');
   };
   return <>
+    <DetailsEditor products={products} run={run} />
     <BulkUpload products={products} run={run} />
     <div className="card form" style={{ marginBottom: 12 }}><h3>Add product</h3><div className="row">
       {Object.keys(n).map((k) => <input key={k} placeholder={k} value={n[k]} onChange={(e) => setN({ ...n, [k]: e.target.value })} />)}
