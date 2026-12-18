@@ -132,8 +132,8 @@ function Payments({ orders }) {
   </>;
 }
 
-function Refunds({ orders, load }) {
-  const rows = orders.filter((o) => o.refund_status || (o.payment_status === 'Paid' && ['Cancelled', 'Returned'].includes(o.status)));
+function Refunds({ orders, load, run }) {
+  const rows = orders.filter((o) => o.refund_status || o.return_status || (o.payment_status === 'Paid' && ['Cancelled', 'Returned'].includes(o.status)));
   const refund = async (o) => {
     if (!window.confirm(`Refund ${inr(o.total)} to the customer via Razorpay?`)) return;
     const { data: { session } } = await supabase.auth.getSession();
@@ -142,13 +142,21 @@ function Refunds({ orders, load }) {
     if (!r.ok) alert(j.error);
     load();
   };
+  const approve = (o) => run(supabase.from('orders').update({ status: 'Returned', return_status: 'Approved' }).eq('id', o.id));
+  const reject = (o) => window.confirm('Reject this return request?') && run(supabase.from('orders').update({ status: 'Delivered', return_status: 'Rejected' }).eq('id', o.id));
   return <>
-    <p className="muted">Paid orders marked Cancelled or Returned appear here. To refund an order, first set its status to Cancelled or Returned in Orders.</p>
-    <Table head={['Order', 'Customer', 'Order status', 'Amount', 'Refund', '']}>{rows.map((o) => (
+    <p className="muted">Customers can request a return within 7 days of delivery. Approve the return when the parcel is accepted back, then refund via Razorpay.</p>
+    <Table head={['Order', 'Customer', 'Order status', 'Amount', 'Return reason', 'Refund', '']}>{rows.map((o) => (
       <tr key={o.id}><td>{o.id.slice(0, 8)}</td><td>{o.address?.name}</td><td>{o.status}</td><td>{inr(o.total)}</td>
-        <td>{o.refund_status ? <span className="pill green">{o.refund_status}</span> : <span className="pill amber">Due</span>}</td>
-        <td>{!o.refund_status && <button className="btn sm red" onClick={() => refund(o)}>Refund via Razorpay</button>}</td></tr>))}</Table>
-    {!rows.length && <p className="muted">No refunds due.</p>}
+        <td>{o.return_reason ? o.return_reason + (o.return_note ? ' - ' + o.return_note : '') : '-'}</td>
+        <td>{o.refund_status ? <span className="pill green">{o.refund_status}</span>
+          : o.return_status === 'Requested' ? <span className="pill amber">Return requested</span>
+          : o.return_status === 'Rejected' ? <span className="pill">Return declined</span>
+          : <span className="pill amber">Due</span>}</td>
+        <td>{o.return_status === 'Requested'
+          ? <><button className="btn sm" onClick={() => approve(o)}>Approve return</button> <button className="btn sm ghost" onClick={() => reject(o)}>Reject</button></>
+          : !o.refund_status && o.return_status !== 'Rejected' && <button className="btn sm red" onClick={() => refund(o)}>Refund via Razorpay</button>}</td></tr>))}</Table>
+    {!rows.length && <p className="muted">No returns or refunds due.</p>}
   </>;
 }
 

@@ -105,6 +105,7 @@ export default function App() {
     const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
     setOrders(
       (data || []).map((o) => ({
+        uuid: o.id,
         id: o.id.slice(0, 8).toUpperCase(),
         date: new Date(o.created_at).toLocaleString("en-IN"),
         email: user.email,
@@ -113,6 +114,9 @@ export default function App() {
         coupon: o.coupon,
         status: o.status,
         paymentStatus: o.payment_status,
+        deliveredAt: o.delivered_at,
+        returnStatus: o.return_status,
+        refundStatus: o.refund_status,
         awb: o.awb_code,
         courier: o.courier_name,
       }))
@@ -179,29 +183,13 @@ export default function App() {
     setCart(copy);
   };
 
- const applyCoupon = async (code) => {
-  const clean = String(code || "").trim().toUpperCase();
-  if (!clean) return showToast("Enter a coupon code");
-
-  // Ask the database first (influencer codes + admin coupons)
-  const { data, error } = await supabase.rpc("validate_coupon", { p_code: clean });
-
-  let found = null;
-  if (!error) {
-    if (data && data.length) {
-      const r = data[0];
-      found = { code: r.code, type: r.type, value: Number(r.value), min: Number(r.min_order || 0) };
-    }
-  } else {
-    // database unreachable: fall back to the hardcoded list
-    found = OFFERS.find((o) => o.code === clean) || null;
-  }
-
-  if (!found) return showToast("Coupon code not found");
-  if (totals.subtotal < found.min) return showToast(`Add items worth ₹${found.min} to use ${found.code}`);
-  setCoupon(found);
-  showToast(`${found.code} applied`);
-};
+  const applyCoupon = (code) => {
+    const found = OFFERS.find((o) => o.code === code.trim().toUpperCase());
+    if (!found) return showToast("Coupon code not found");
+    if (totals.subtotal < found.min) return showToast(`Add items worth ₹${found.min} to use ${found.code}`);
+    setCoupon(found);
+    showToast(`${found.code} applied`);
+  };
 
   /* ---------- auth (Supabase) ---------- */
   const finishAuth = async () => {
@@ -248,6 +236,20 @@ export default function App() {
     return res;
   };
 
+  /* ---------- returns ---------- */
+  const requestReturn = async (orderId, reason, note) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const r = await fetch("/api/return-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` },
+      body: JSON.stringify({ orderId, reason, note }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Could not send your request. Please try again.");
+    await loadOrders();
+    showToast("Return request sent");
+  };
+
   /* ---------- admin screen (replaces the whole store layout) ---------- */
   if (page === "admin" && user?.role === "admin") {
     return <AdminPanel user={user} onExit={() => go("home")} />;
@@ -268,7 +270,7 @@ export default function App() {
           <CartPage items={cartItems} totals={totals} coupon={coupon} onQty={changeQty} onApply={applyCoupon} onCheckout={goCheckout} go={go} />
         )}
         {page === "checkout" && <Checkout user={user} totals={totals} items={cartItems} onPay={pay} go={go} />}
-        {page === "account" && user && <Account user={user} orders={orders} />}
+        {page === "account" && user && <Account user={user} orders={orders} onReturn={requestReturn} />}
         {page === "admin" && user?.role !== "admin" && <p className="notice">Admin access only.</p>}
       </main>
 

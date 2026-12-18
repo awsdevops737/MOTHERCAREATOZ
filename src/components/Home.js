@@ -64,6 +64,13 @@ export default function Home({ products, go, onCategory, onAdd }) {
         <div className="hero-art" aria-hidden="true">🍼🧸👶</div>
       </section>
 
+      <section className="offer-strip">
+        <div className="offer-chip">
+          <strong>↩️ Easy Returns</strong>
+          <span>within 7 days</span>
+        </div>
+      </section>
+
       <section>
         <h2>Shop by category</h2>
         <div className="cat-grid">
