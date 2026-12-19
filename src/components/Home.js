@@ -103,7 +103,14 @@ const TRUST = [
 
 const slug = (c) => c.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
 
-export default function Home({ products, go, onCategory, onAdd }) {
+const AGES = [
+  ["👶", "0–6 months", "Newborn care", "newborn"],
+  ["🍼", "6–12 months", "Feeding & weaning", "feeding"],
+  ["🧸", "1–3 years", "Toys & learning", "toy"],
+  ["👕", "All ages", "Clothing & essentials", ""],
+];
+
+export default function Home({ products, go, onCategory, onAdd, onShopAge }) {
   const best = [...products].sort((a, b) => b.sold - a.sold).slice(0, 4);
   const fresh = [...products].slice(-4).reverse();
   return (
@@ -120,6 +127,18 @@ export default function Home({ products, go, onCategory, onAdd }) {
             </div>
           </div>
         ))}
+      </section>
+
+      <section aria-label="Shop by age">
+        <div className="section-title"><h2><mark>Shop by age</mark></h2></div>
+        <div className="age-strip">
+          {AGES.map(([icon, label, sub, term]) => (
+            <button key={label} className="age-circle" onClick={() => (onShopAge ? onShopAge(term) : go("catalog"))}>
+              <span className="age-icon" aria-hidden="true">{icon}</span>
+              <strong>{label}</strong><small>{sub}</small>
+            </button>
+          ))}
+        </div>
       </section>
 
       <section>
@@ -164,6 +183,21 @@ export default function Home({ products, go, onCategory, onAdd }) {
           <button className="btn primary" onClick={() => onCategory("Clothing")}>Shop now</button>
         </div>
         <Photo src="/images/hero/banner.jpg" alt="" className="popular-photo" fallback={null} />
+      </section>
+
+      <section className="why-parents" aria-label="Why parents trust MotherCare">
+        <div>
+          <span className="hero-kicker">Loved by local parents</span>
+          <h2>Why parents choose MotherCare</h2>
+          <p className="why-rating">★★★★★ <strong>4.7 on Google</strong> · Real shop in Old Bowenpally, Secunderabad — wholesale &amp; retail, open every day 9 am–11:30 pm.</p>
+          <ul className="why-list">
+            <li>✅ Genuine baby essentials, checked before dispatch</li>
+            <li>🚚 Free delivery above ₹499 · Easy 7-day returns</li>
+            <li>💬 Order help on call &amp; WhatsApp: +91 72075 60510</li>
+          </ul>
+          <button className="btn primary" onClick={() => go("catalog")}>Start shopping</button>
+        </div>
+        <div className="why-card" aria-hidden="true"><span>🍼</span><span>🧷</span><span>👶</span><span>🧸</span></div>
       </section>
 
       <GoogleReviews />

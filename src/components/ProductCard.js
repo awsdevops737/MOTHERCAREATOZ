@@ -24,11 +24,15 @@ export default function ProductCard({ p, rank, onAdd }) {
       </a>
       <div className="card-body">
         {p.brand && <p className="brand-line">{p.brand}</p>}
+        {(p.age || p.category) && <p className="card-tags">{p.age && <span>{p.age}</span>}{p.category && <span>{p.category}</span>}</p>}
         <h3><a className="plain" {...link}>{p.name}</a></h3>
         <p className="rating">★ {p.rating} <span className="muted">({p.sold} sold)</span></p>
         <p className="price">{formatPrice(p.price)}{p.mrp > p.price && <s>{formatPrice(p.mrp)}</s>}</p>
         {!out && p.stock <= 5 && <p className="low">Only {p.stock} left</p>}
-        <button className="btn primary" disabled={out} onClick={() => onAdd(p)}>{out ? "Out of stock" : "Add to cart"}</button>
+        <div className="card-actions">
+          <button className="btn primary" disabled={out} onClick={() => onAdd(p)}>{out ? "Out of stock" : "Add to cart"}</button>
+          <a className="btn whatsapp" href={`https://wa.me/917207560510?text=${encodeURIComponent(`Hi MotherCare, I want to order: ${p.name}`)}`} target="_blank" rel="noreferrer" aria-label={`Order ${p.name} on WhatsApp`}>WhatsApp</a>
+        </div>
       </div>
     </article>
   );

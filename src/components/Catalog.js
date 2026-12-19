@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AGE_GROUPS, CATEGORIES } from "../data";
 import ProductCard from "./ProductCard";
 
-export default function Catalog({ products, category, setCategory, onAdd }) {
-  const [search, setSearch] = useState("");
+export default function Catalog({ products, category, setCategory, onAdd, initialSearch = "" }) {
+  const [search, setSearch] = useState(initialSearch);
+  useEffect(() => { setSearch(initialSearch); }, [initialSearch]);
   const [age, setAge] = useState("All");
   const [sort, setSort] = useState("popular");
 

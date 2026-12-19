@@ -62,6 +62,7 @@ export default function App() {
   const [productId, setProductId] = useState(productFromPath);
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [category, setCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
   const [products, setProducts] = useState(SAMPLE_PRODUCTS);
   const [cart, setCart] = useState(() => load("mc_cart", {}));
   const [user, setUser] = useState(null);
@@ -97,6 +98,12 @@ export default function App() {
 
   const openCategory = (cat) => {
     setCategory(cat);
+    go("catalog");
+  };
+
+  const openSearch = (term) => {
+    setCategory("All");
+    setSearchQuery(term || "");
     go("catalog");
   };
 
@@ -275,11 +282,11 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header page={page} go={go} cartCount={cartCount} cartTotal={totals.subtotal} user={user} onSignIn={() => openAuth()} onLogout={logout} />
+      <Header page={page} go={go} cartCount={cartCount} cartTotal={totals.subtotal} user={user} onSignIn={() => openAuth()} onLogout={logout} onSearch={openSearch} />
 
       <main className="main">
-        {page === "home" && <Home products={products} go={go} onCategory={openCategory} onAdd={addToCart} />}
-        {page === "catalog" && <Catalog products={products} category={category} setCategory={setCategory} onAdd={addToCart} />}
+        {page === "home" && <Home products={products} go={go} onCategory={openCategory} onAdd={addToCart} onShopAge={openSearch} />}
+        {page === "catalog" && <Catalog products={products} category={category} setCategory={setCategory} onAdd={addToCart} initialSearch={searchQuery} />}
         {page === "product" && (
           <ProductPage
             product={products.find((x) => x.id === productId)}
@@ -337,6 +344,7 @@ export default function App() {
             <div className="pay-chips"><span>UPI</span><span>Cards</span><span>Net banking</span></div>
           </div>
         </div>
+        <div className="footer-trust"><span>⭐ 4.7 rated on Google</span><span>🚚 Free delivery above ₹499</span><span>↩️ Easy 7-day returns</span><span>🔒 Secure Razorpay payments</span><span>💬 WhatsApp: +91 72075 60510</span></div>
         <div className="footer-bottom">© {new Date().getFullYear()} MotherCare. All rights reserved.</div>
       </footer>
 
