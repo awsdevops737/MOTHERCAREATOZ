@@ -285,7 +285,7 @@ export default function App() {
       <Header page={page} go={go} cartCount={cartCount} cartTotal={totals.subtotal} user={user} onSignIn={() => openAuth()} onLogout={logout} onSearch={openSearch} />
 
       <main className="main">
-        {page === "home" && <Home products={products} go={go} onCategory={openCategory} onAdd={addToCart} onShopAge={openSearch} />}
+        {page === "home" && <Home products={products} go={go} onCategory={openCategory} onAdd={addToCart} />}
         {page === "catalog" && <Catalog products={products} category={category} setCategory={setCategory} onAdd={addToCart} initialSearch={searchQuery} />}
         {page === "product" && (
           <ProductPage

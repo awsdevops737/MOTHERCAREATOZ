@@ -13,14 +13,14 @@ const PAGES = {
         "You can cancel an order before it is shipped. Call or email us with your order number as soon as possible and we will cancel it and refund the full amount.",
         "Once an order has been shipped it can no longer be cancelled, but you can return it after delivery as described below.",
       ]],
-      ["Returns: 10 days", [
-        "You can return a product within 10 days of delivery. The product must be unused and unopened, in its original packaging, with all labels and seals intact.",
+      ["Returns: 7 days", [
+        "You can return a product within 7 days of delivery. The product must be unused and unopened, in its original packaging, with all labels and seals intact.",
         "To start a return, contact us with your order number. We will confirm the return and tell you how to send the product back.",
       ]],
       ["Items that cannot be returned", [
         "Diapers cannot be returned or exchanged, for hygiene and safety reasons.",
         "Opened or used products, and products damaged after delivery, cannot be returned.",
-        "Exception: if any product, including diapers, arrives damaged or defective, or is different from what you ordered, contact us with photos within 10 days of delivery and we will replace it or refund you.",
+        "Exception: if any product, including diapers, arrives damaged or defective, or is different from what you ordered, contact us with photos within 7 days of delivery and we will replace it or refund you.",
       ]],
       ["How refunds are paid", [
         "Approved refunds go back to the original payment method (UPI, card or net banking) within 5 to 7 working days after we receive and check the returned product, or after a cancellation is confirmed. Your bank may take a little longer to show the credit.",

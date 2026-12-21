@@ -103,14 +103,7 @@ const TRUST = [
 
 const slug = (c) => c.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
 
-const AGES = [
-  ["👶", "0–6 months", "Newborn care", "newborn"],
-  ["🍼", "6–12 months", "Feeding & weaning", "feeding"],
-  ["🧸", "1–3 years", "Toys & learning", "toy"],
-  ["👕", "All ages", "Clothing & essentials", ""],
-];
-
-export default function Home({ products, go, onCategory, onAdd, onShopAge }) {
+export default function Home({ products, go, onCategory, onAdd }) {
   const best = [...products].sort((a, b) => b.sold - a.sold).slice(0, 4);
   const fresh = [...products].slice(-4).reverse();
   return (
@@ -127,18 +120,6 @@ export default function Home({ products, go, onCategory, onAdd, onShopAge }) {
             </div>
           </div>
         ))}
-      </section>
-
-      <section aria-label="Shop by age">
-        <div className="section-title"><h2><mark>Shop by age</mark></h2></div>
-        <div className="age-strip">
-          {AGES.map(([icon, label, sub, term]) => (
-            <button key={label} className="age-circle" onClick={() => (onShopAge ? onShopAge(term) : go("catalog"))}>
-              <span className="age-icon" aria-hidden="true">{icon}</span>
-              <strong>{label}</strong><small>{sub}</small>
-            </button>
-          ))}
-        </div>
       </section>
 
       <section>

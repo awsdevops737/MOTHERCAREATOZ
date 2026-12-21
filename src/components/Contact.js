@@ -3,7 +3,7 @@ import { BIZ } from "./Policies";
 
 const FAQ = [
   ["How long does delivery take?", "Orders are delivered in 5 to 7 working days after payment is confirmed."],
-  ["Can I return a product?", "Yes, within 10 days of delivery if it is unused and unopened. Diapers cannot be returned, except if they arrive damaged or wrong."],
+  ["Can I return a product?", "Yes, within 7 days of delivery if it is unused and unopened. Diapers cannot be returned, except if they arrive damaged or wrong."],
   ["Which payments do you accept?", "UPI, cards and net banking, paid securely through Razorpay."],
 ];
 
