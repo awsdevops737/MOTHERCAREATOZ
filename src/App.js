@@ -13,6 +13,7 @@ import Contact from "./components/Contact";
 import Account from "./components/Account";
 import ProductPage from "./components/ProductPage";
 import BackToTop from "./components/BackToTop";
+import ChatWidget from "./components/ChatWidget";
 import Policies, { BIZ } from "./components/Policies";
 import AdminPanel from "./admin/AdminPanel";
 import { supabase, signUp, signIn, signOut, getProfile } from "./lib/supabase";
@@ -62,7 +63,7 @@ export default function App() {
   const [productId, setProductId] = useState(productFromPath);
   const [productsLoaded, setProductsLoaded] = useState(false);
   const [category, setCategory] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [catalogSearch, setCatalogSearch] = useState("");
   const [products, setProducts] = useState(SAMPLE_PRODUCTS);
   const [cart, setCart] = useState(() => load("mc_cart", {}));
   const [user, setUser] = useState(null);
@@ -96,14 +97,14 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
-  const openCategory = (cat) => {
-    setCategory(cat);
+  const openSearch = (q) => {
+    setCategory("All");
+    setCatalogSearch(q || "");
     go("catalog");
   };
 
-  const openSearch = (term) => {
-    setCategory("All");
-    setSearchQuery(term || "");
+  const openCategory = (cat) => {
+    setCategory(cat);
     go("catalog");
   };
 
@@ -282,11 +283,11 @@ export default function App() {
 
   return (
     <div className="app">
-      <Header page={page} go={go} cartCount={cartCount} cartTotal={totals.subtotal} user={user} onSignIn={() => openAuth()} onLogout={logout} onSearch={openSearch} />
+      <Header page={page} go={go} cartCount={cartCount} cartTotal={totals.subtotal} user={user} onSignIn={() => openAuth()} onLogout={logout} />
 
       <main className="main">
         {page === "home" && <Home products={products} go={go} onCategory={openCategory} onAdd={addToCart} />}
-        {page === "catalog" && <Catalog products={products} category={category} setCategory={setCategory} onAdd={addToCart} initialSearch={searchQuery} />}
+        {page === "catalog" && <Catalog key={catalogSearch} products={products} category={category} setCategory={setCategory} onAdd={addToCart} initialSearch={catalogSearch} />}
         {page === "product" && (
           <ProductPage
             product={products.find((x) => x.id === productId)}
@@ -344,7 +345,6 @@ export default function App() {
             <div className="pay-chips"><span>UPI</span><span>Cards</span><span>Net banking</span></div>
           </div>
         </div>
-        <div className="footer-trust"><span>⭐ 4.7 rated on Google</span><span>🚚 Free delivery above ₹499</span><span>↩️ Easy 7-day returns</span><span>🔒 Secure Razorpay payments</span><span>💬 WhatsApp: +91 72075 60510</span></div>
         <div className="footer-bottom">© {new Date().getFullYear()} MotherCare. All rights reserved.</div>
       </footer>
 
@@ -352,6 +352,7 @@ export default function App() {
         <AuthModal key={auth.recovery ? "r" : "a"} message={auth.message} recovery={auth.recovery} onSubmit={handleAuth} onDone={finishAuth} onClose={() => setAuth({ open: false, message: "", next: null })} />
       )}
       <BackToTop />
+      <ChatWidget onSearch={openSearch} />
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
